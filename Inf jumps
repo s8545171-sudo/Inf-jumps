@@ -1,0 +1,867 @@
+-- // SHUVOHACKR GUI - XENO PREMIUM DARK 2026 Edition + LAG FIXED + MINIMIZE
+-- // Optimized Noclip | Smoother Fly | Premium Style
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+local camera = workspace.CurrentCamera
+
+-- Config
+local guiName = "SHUVOHACKR_XENO_PREMIUM"
+local defaultFlySpeed = 55
+local defaultWalkSpeed = 48
+local jumpPower = 105
+
+local InfiniteJump = false
+local SpeedHack = false
+local JumpHack = false
+local FlyEnabled = false
+local Noclip = false
+
+local currentWalkSpeed = defaultWalkSpeed
+local currentFlySpeed = defaultFlySpeed
+
+local origWalk = 16
+local origJump = 50
+local flyBV, flyBG, flyConnection
+local conNoclip
+
+-- Cached parts for optimized noclip
+local noclipParts = {}
+
+-- ────────────────────────────────────────────────
+-- OPTIMIZED FLY
+-- ────────────────────────────────────────────────
+local flying = false
+
+local function stopFlying()
+    flying = false
+    if flyBV then flyBV:Destroy() flyBV = nil end
+    if flyBG then flyBG:Destroy() flyBG = nil end
+    if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+end
+
+local function startFlying()
+    local char = player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    
+    stopFlying()
+    flying = true
+    
+    flyBV = Instance.new("BodyVelocity")
+    flyBV.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+    flyBV.Velocity = Vector3.new()
+    flyBV.P = 1250
+    flyBV.Parent = root
+    
+    flyBG = Instance.new("BodyGyro")
+    flyBG.MaxTorque = Vector3.new(4e5, 4e5, 4e5)
+    flyBG.P = 20000
+    flyBG.CFrame = root.CFrame
+    flyBG.Parent = root
+    
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not flying or not root or not root.Parent then
+            stopFlying()
+            return
+        end
+        
+        local camCF = camera.CFrame
+        local moveDir = Vector3.new()
+        
+        local w = UserInputService:IsKeyDown(Enum.KeyCode.W)
+        local s = UserInputService:IsKeyDown(Enum.KeyCode.S)
+        local a = UserInputService:IsKeyDown(Enum.KeyCode.A)
+        local d = UserInputService:IsKeyDown(Enum.KeyCode.D)
+        local space = UserInputService:IsKeyDown(Enum.KeyCode.Space)
+        local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+        
+        if not (w or s or a or d or space or shift) then
+            flyBV.Velocity = Vector3.new()
+            return
+        end
+        
+        if w then moveDir += camCF.LookVector end
+        if s then moveDir -= camCF.LookVector end
+        if a then moveDir -= camCF.RightVector end
+        if d then moveDir += camCF.RightVector end
+        
+        local vertical = (space and 1 or 0) - (shift and 1 or 0)
+        
+        if moveDir.Magnitude > 0 then moveDir = moveDir.Unit end
+        
+        flyBV.Velocity = moveDir * currentFlySpeed + Vector3.new(0, vertical * currentFlySpeed, 0)
+        
+        local lookAt = root.Position + camCF.LookVector * Vector3.new(1,0,1)
+        flyBG.CFrame = CFrame.lookAt(root.Position, lookAt)
+    end)
+end
+
+-- ────────────────────────────────────────────────
+-- PREMIUM DARK GUI + MINIMIZE
+-- ────────────────────────────────────────────────
+local sg = player:WaitForChild("PlayerGui"):FindFirstChild(guiName)
+if sg then sg:Destroy() end
+
+sg = Instance.new("ScreenGui")
+sg.Name = guiName
+sg.ResetOnSpawn = false
+sg.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Name = "Main"
+frame.Parent = sg
+frame.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
+frame.BorderSizePixel = 0
+frame.Position = UDim2.new(0.5, -220, 0.5, -190)
+frame.Size = UDim2.new(0, 440, 0, 420)
+frame.ClipsDescendants = true
+frame.Active = true
+frame.Draggable = true
+frame.BackgroundTransparency = 1
+frame.Visible = false
+
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(18,18,28)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(8,8,16))
+}
+gradient.Rotation = 90
+gradient.Parent = frame
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = frame
+
+local stroke = Instance.new("UIStroke")
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Color = Color3.fromRGB(90, 110, 255)
+stroke.Transparency = 0.6
+stroke.Thickness = 1.4
+stroke.Parent = frame
+
+local glow = Instance.new("ImageLabel")
+glow.Name = "Glow"
+glow.Size = UDim2.new(1, 60, 1, 60)
+glow.Position = UDim2.new(0, -30, 0, -30)
+glow.BackgroundTransparency = 1
+glow.Image = "rbxassetid://6014261993"
+glow.ImageColor3 = Color3.fromRGB(70, 100, 255)
+glow.ImageTransparency = 0.75
+glow.ScaleType = Enum.ScaleType.Slice
+glow.SliceCenter = Rect.new(49,49,450,450)
+glow.ZIndex = -1
+glow.Parent = frame
+
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Parent = frame
+titleBar.BackgroundTransparency = 1
+titleBar.Size = UDim2.new(1, 0, 0, 38)
+titleBar.ZIndex = 5
+
+local title = Instance.new("TextLabel")
+title.Parent = titleBar
+title.BackgroundTransparency = 1
+title.Size = UDim2.new(1, -100, 1, 0)
+title.Position = UDim2.new(0, 18, 0, 0)
+title.Font = Enum.Font.GothamBlack
+title.Text = "SHUVOHACKR • XENO PREMIUM"
+title.TextColor3 = Color3.fromRGB(210, 210, 255)
+title.TextSize = 20
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextTransparency = 1
+
+local minimize = Instance.new("TextButton")
+minimize.Name = "Minimize"
+minimize.Parent = titleBar
+minimize.BackgroundColor3 = Color3.fromRGB(40, 160, 40)
+minimize.Size = UDim2.new(0, 34, 0, 34)
+minimize.Position = UDim2.new(1, -82, 0, 2)
+minimize.Font = Enum.Font.GothamBold
+minimize.Text = "−"
+minimize.TextColor3 = Color3.new(1,1,1)
+minimize.TextSize = 24
+minimize.BackgroundTransparency = 1
+minimize.TextTransparency = 1
+minimize.ZIndex = 10
+
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0,9)
+minCorner.Parent = minimize
+
+minimize.MouseEnter:Connect(function()
+    TweenService:Create(minimize, TweenInfo.new(0.2), {BackgroundTransparency = 0.4}):Play()
+end)
+minimize.MouseLeave:Connect(function()
+    TweenService:Create(minimize, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+end)
+
+local close = Instance.new("TextButton")
+close.Name = "Close"
+close.Parent = titleBar
+close.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+close.Size = UDim2.new(0,34,0,34)
+close.Position = UDim2.new(1, -42, 0, 2)
+close.Font = Enum.Font.GothamBold
+close.Text = "×"
+close.TextColor3 = Color3.new(1,1,1)
+close.TextSize = 24
+close.BackgroundTransparency = 1
+close.TextTransparency = 1
+close.ZIndex = 10
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0,9)
+closeCorner.Parent = close
+
+close.MouseButton1Click:Connect(function()
+    sg:Destroy()
+end)
+
+close.MouseEnter:Connect(function()
+    TweenService:Create(close, TweenInfo.new(0.2), {BackgroundTransparency = 0.4}):Play()
+end)
+close.MouseLeave:Connect(function()
+    TweenService:Create(close, TweenInfo.new(0.2), {BackgroundTransparency = 1}):Play()
+end)
+
+local isMinimized = false
+local fullSize = UDim2.new(0, 440, 0, 420)
+local minSize = UDim2.new(0, 440, 0, 38)
+
+minimize.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    
+    if isMinimized then
+        TweenService:Create(frame, TweenInfo.new(0.35, Enum.EasingStyle.Quint), {Size = minSize}):Play()
+        minimize.Text = "+"
+    else
+        TweenService:Create(frame, TweenInfo.new(0.35, Enum.EasingStyle.Quint), {Size = fullSize}):Play()
+        minimize.Text = "−"
+    end
+end)
+
+-- ────────────────────────────────────────────────
+-- SPLASH SCREEN
+-- ────────────────────────────────────────────────
+do
+    local blur = Instance.new("BlurEffect")
+    blur.Size = 0
+    blur.Parent = Lighting
+    
+    local overlay = Instance.new("Frame")
+    overlay.Size = UDim2.new(1,0,1,0)
+    overlay.BackgroundTransparency = 1
+    overlay.ZIndex = 999
+    overlay.Parent = sg
+    
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.new(0.9, 0, 0.18, 0)
+    text.Position = UDim2.new(0.05, 0, 0.41, 0)
+    text.BackgroundTransparency = 0.55
+    text.BackgroundColor3 = Color3.fromRGB(5, 5, 25)
+    text.TextColor3 = Color3.fromRGB(210, 210, 255)
+    text.Text = "Made by SHUVO HACKR"
+    text.Font = Enum.Font.GothamBlack
+    text.TextSize = 68
+    text.TextStrokeTransparency = 0.5
+    text.TextStrokeColor3 = Color3.fromRGB(120, 120, 255)
+    text.TextTransparency = 1
+    text.ZIndex = 1000
+    text.Parent = overlay
+    
+    local textCorner = Instance.new("UICorner")
+    textCorner.CornerRadius = UDim.new(0, 20)
+    textCorner.Parent = text
+    
+    TweenService:Create(blur, TweenInfo.new(0.5, Enum.EasingStyle.Sine), {Size = 32}):Play()
+    TweenService:Create(text, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        TextTransparency = 0,
+        BackgroundTransparency = 0.55
+    }):Play()
+    
+    task.delay(5, function()
+        TweenService:Create(blur, TweenInfo.new(0.9, Enum.EasingStyle.Sine), {Size = 0}):Play()
+        TweenService:Create(text, TweenInfo.new(0.8, Enum.EasingStyle.Back), {
+            TextTransparency = 1,
+            BackgroundTransparency = 1
+        }):Play()
+        
+        task.delay(1, function()
+            blur:Destroy()
+            overlay:Destroy()
+            
+            frame.Visible = true
+            TweenService:Create(frame, TweenInfo.new(0.8, Enum.EasingStyle.Sine), {BackgroundTransparency = 0}):Play()
+            TweenService:Create(title, TweenInfo.new(0.8, Enum.EasingStyle.Sine), {TextTransparency = 0}):Play()
+            TweenService:Create(close, TweenInfo.new(0.8, Enum.EasingStyle.Sine), {TextTransparency = 0}):Play()
+            TweenService:Create(minimize, TweenInfo.new(0.8, Enum.EasingStyle.Sine), {TextTransparency = 0}):Play()
+        end)
+    end)
+end
+
+-- ────────────────────────────────────────────────
+-- SCROLL FRAME
+-- ────────────────────────────────────────────────
+local scroll = Instance.new("ScrollingFrame")
+scroll.Parent = frame
+scroll.BackgroundTransparency = 1
+scroll.Position = UDim2.new(0,14,0,45)
+scroll.Size = UDim2.new(1,-28,1,-60)
+scroll.ScrollBarThickness = 5
+scroll.ScrollBarImageColor3 = Color3.fromRGB(90,90,160)
+scroll.CanvasSize = UDim2.new(0,0,0,0)
+
+local list = Instance.new("UIListLayout")
+list.Parent = scroll
+list.Padding = UDim.new(0,10)
+list.SortOrder = Enum.SortOrder.LayoutOrder
+
+list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    scroll.CanvasSize = UDim2.new(0,0,0,list.AbsoluteContentSize.Y + 30)
+end)
+
+-- ────────────────────────────────────────────────
+-- PREMIUM TOGGLE
+-- ────────────────────────────────────────────────
+local function AddPremiumToggle(name, callback)
+    local tog = Instance.new("Frame")
+    tog.Parent = scroll
+    tog.BackgroundColor3 = Color3.fromRGB(22,22,34)
+    tog.Size = UDim2.new(1,0,0,44)
+    
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0,10)
+    c.Parent = tog
+    
+    local s = Instance.new("UIStroke")
+    s.Color = Color3.fromRGB(70,70,140)
+    s.Transparency = 0.65
+    s.Thickness = 1
+    s.Parent = tog
+    
+    local label = Instance.new("TextLabel")
+    label.Parent = tog
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(0.65,0,1,0)
+    label.Position = UDim2.new(0,16,0,0)
+    label.Font = Enum.Font.GothamSemibold
+    label.Text = name
+    label.TextColor3 = Color3.fromRGB(225,225,245)
+    label.TextSize = 15
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local ind = Instance.new("Frame")
+    ind.Parent = tog
+    ind.BackgroundColor3 = Color3.fromRGB(55,55,55)
+    ind.Position = UDim2.new(1,-62,0.5,-10)
+    ind.Size = UDim2.new(0,52,0,20)
+    
+    local indc = Instance.new("UICorner")
+    indc.CornerRadius = UDim.new(1,0)
+    indc.Parent = ind
+    
+    local circle = Instance.new("Frame")
+    circle.Parent = ind
+    circle.BackgroundColor3 = Color3.fromRGB(210,210,210)
+    circle.Size = UDim2.new(0,16,0,16)
+    circle.Position = UDim2.new(0,2,0.5,-8)
+    
+    local cc = Instance.new("UICorner")
+    cc.CornerRadius = UDim.new(1,0)
+    cc.Parent = circle
+    
+    local state = false
+    
+    local function update()
+        if state then
+            TweenService:Create(ind, TweenInfo.new(0.3), {BackgroundColor3 = Color3.fromRGB(50,215,90)}):Play()
+            TweenService:Create(circle, TweenInfo.new(0.3), {Position = UDim2.new(1,-18,0.5,-8)}):Play()
+        else
+            TweenService:Create(ind, TweenInfo.new(0.3), {BackgroundColor3 = Color3.fromRGB(55,55,55)}):Play()
+            TweenService:Create(circle, TweenInfo.new(0.3), {Position = UDim2.new(0,2,0.5,-8)}):Play()
+        end
+    end
+    
+    tog.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            state = not state
+            update()
+            callback(state)
+        end
+    end)
+    
+    update()
+end
+
+-- ────────────────────────────────────────────────
+-- PREMIUM SLIDER
+-- ────────────────────────────────────────────────
+local function AddPremiumSlider(name, min, max, def, callback)
+    local f = Instance.new("Frame")
+    f.Parent = scroll
+    f.BackgroundColor3 = Color3.fromRGB(22,22,34)
+    f.Size = UDim2.new(1,0,0,56)
+    
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0,10)
+    c.Parent = f
+    
+    local s = Instance.new("UIStroke")
+    s.Color = Color3.fromRGB(70,70,140)
+    s.Transparency = 0.7
+    s.Thickness = 1
+    s.Parent = f
+    
+    local label = Instance.new("TextLabel")
+    label.Parent = f
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.new(1,-20,0,22)
+    label.Position = UDim2.new(0,12,0,6)
+    label.Font = Enum.Font.GothamSemibold
+    label.Text = name .. ": " .. def
+    label.TextColor3 = Color3.fromRGB(225,225,245)
+    label.TextSize = 15
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local track = Instance.new("Frame")
+    track.Parent = f
+    track.BackgroundColor3 = Color3.fromRGB(38,38,55)
+    track.Position = UDim2.new(0,12,0,34)
+    track.Size = UDim2.new(1,-24,0,8)
+    
+    local tc = Instance.new("UICorner")
+    tc.CornerRadius = UDim.new(1,0)
+    tc.Parent = track
+    
+    local fill = Instance.new("Frame")
+    fill.Parent = track
+    fill.BackgroundColor3 = Color3.fromRGB(100,150,255)
+    fill.Size = UDim2.new(0.5,0,1,0)
+    
+    local fc = Instance.new("UICorner")
+    fc.CornerRadius = UDim.new(1,0)
+    fc.Parent = fill
+    
+    local value = def
+    
+    local function upd()
+        local p = (value - min) / (max - min)
+        fill.Size = UDim2.new(p, 0, 1, 0)
+        label.Text = name .. ": " .. math.floor(value)
+        callback(value)
+    end
+    
+    local drag = false
+    
+    track.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+            drag = true
+        end
+    end)
+    
+    track.InputEnded:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+            drag = false
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(inp)
+        if drag and inp.UserInputType == Enum.UserInputType.MouseMovement then
+            local rel = math.clamp((inp.Position.X - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+            value = math.floor(min + (max - min) * rel + 0.5)
+            upd()
+        end
+    end)
+    
+    upd()
+end
+
+-- ────────────────────────────────────────────────
+-- OPTIMIZED NOCLIP
+-- ────────────────────────────────────────────────
+local function cacheNoclipParts()
+    noclipParts = {}
+    local char = player.Character
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") then
+            table.insert(noclipParts, part)
+        end
+    end
+end
+
+local function startNoclip()
+    if conNoclip then conNoclip:Disconnect() end
+    cacheNoclipParts()
+    conNoclip = RunService.Heartbeat:Connect(function()
+        if not Noclip or not player.Character then return end
+        for _, part in ipairs(noclipParts) do
+            if part and part.Parent and part.CanCollide then
+                part.CanCollide = false
+            end
+        end
+    end)
+end
+
+local function stopNoclip()
+    if conNoclip then conNoclip:Disconnect() conNoclip = nil end
+end
+
+-- ────────────────────────────────────────────────
+-- FEATURES
+-- ────────────────────────────────────────────────
+AddPremiumToggle("Infinite Jump", function(on) InfiniteJump = on end)
+
+UserInputService.JumpRequest:Connect(function()
+    if InfiniteJump and player.Character then
+        player.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+AddPremiumToggle("Speed Hack", function(on)
+    SpeedHack = on
+    local char = player.Character
+    if char and char:FindFirstChild("Humanoid") then
+        local h = char.Humanoid
+        if on then
+            origWalk = h.WalkSpeed
+            h.WalkSpeed = currentWalkSpeed
+        else
+            h.WalkSpeed = origWalk
+        end
+    end
+end)
+
+AddPremiumSlider("Walk Speed", 16, 100, defaultWalkSpeed, function(val)
+    currentWalkSpeed = val
+    if SpeedHack and player.Character and player.Character:FindFirstChild("Humanoid") then
+        player.Character.Humanoid.WalkSpeed = val
+    end
+end)
+
+AddPremiumToggle("Jump Power", function(on)
+    JumpHack = on
+    local char = player.Character
+    if char and char:FindFirstChild("Humanoid") then
+        local h = char.Humanoid
+        if on then
+            origJump = h.JumpPower
+            h.JumpPower = jumpPower
+        else
+            h.JumpPower = origJump
+        end
+    end
+end)
+
+AddPremiumToggle("Fly (WASD + Space/Shift)", function(on)
+    FlyEnabled = on
+    if on then startFlying() else stopFlying() end
+end)
+
+AddPremiumSlider("Fly Speed", 20, 150, defaultFlySpeed, function(val)
+    currentFlySpeed = val
+end)
+
+AddPremiumToggle("Noclip", function(on)
+    Noclip = on
+    if on then
+        startNoclip()
+    else
+        stopNoclip()
+    end
+end)
+
+-- ────────────────────────────────────────────────
+-- TELEPORT
+-- ────────────────────────────────────────────────
+local tpSection = Instance.new("Frame")
+tpSection.Parent = scroll
+tpSection.BackgroundTransparency = 1
+tpSection.Size = UDim2.new(1,0,0,100)
+
+local tpLabel = Instance.new("TextLabel")
+tpLabel.Parent = tpSection
+tpLabel.BackgroundTransparency = 1
+tpLabel.Size = UDim2.new(1,0,0,22)
+tpLabel.Font = Enum.Font.GothamBold
+tpLabel.Text = "Teleport to Player"
+tpLabel.TextColor3 = Color3.fromRGB(180,180,255)
+tpLabel.TextSize = 16
+
+local dropdown = Instance.new("TextButton")
+dropdown.Parent = tpSection
+dropdown.BackgroundColor3 = Color3.fromRGB(30,30,45)
+dropdown.Position = UDim2.new(0,0,0,28)
+dropdown.Size = UDim2.new(1,0,0,36)
+dropdown.Font = Enum.Font.Gotham
+dropdown.Text = "Select Player..."
+dropdown.TextColor3 = Color3.new(1,1,1)
+dropdown.TextSize = 15
+
+local dropCorner = Instance.new("UICorner")
+dropCorner.CornerRadius = UDim.new(0,8)
+dropCorner.Parent = dropdown
+
+local teleportBtn = Instance.new("TextButton")
+teleportBtn.Parent = tpSection
+teleportBtn.BackgroundColor3 = Color3.fromRGB(0,120,255)
+teleportBtn.Position = UDim2.new(0,0,0,70)
+teleportBtn.Size = UDim2.new(1,0,0,36)
+teleportBtn.Font = Enum.Font.GothamSemibold
+teleportBtn.Text = "Teleport"
+teleportBtn.TextColor3 = Color3.new(1,1,1)
+teleportBtn.TextSize = 16
+
+local tpCorner = Instance.new("UICorner")
+tpCorner.CornerRadius = UDim.new(0,8)
+tpCorner.Parent = teleportBtn
+
+local selectedPlayer = nil
+
+dropdown.MouseButton1Click:Connect(function()
+    dropdown.Text = "Loading players..."
+    local listFrame = Instance.new("ScrollingFrame")
+    listFrame.Parent = frame
+    listFrame.BackgroundColor3 = Color3.fromRGB(35,35,35)
+    listFrame.Position = UDim2.new(0,14,0,dropdown.AbsolutePosition.Y + 40 - frame.AbsolutePosition.Y)
+    listFrame.Size = UDim2.new(1,-28,0,150)
+    listFrame.CanvasSize = UDim2.new(0,0,0,0)
+    listFrame.ScrollBarThickness = 4
+    
+    local listLayout = Instance.new("UIListLayout")
+    listLayout.Parent = listFrame
+    listLayout.Padding = UDim.new(0,4)
+    
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            local btn = Instance.new("TextButton")
+            btn.Parent = listFrame
+            btn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+            btn.Size = UDim2.new(1,0,0,30)
+            btn.Font = Enum.Font.Gotham
+            btn.Text = plr.Name
+            btn.TextColor3 = Color3.new(1,1,1)
+            btn.TextSize = 14
+            
+            local c = Instance.new("UICorner")
+            c.CornerRadius = UDim.new(0,5)
+            c.Parent = btn
+            
+            btn.MouseButton1Click:Connect(function()
+                selectedPlayer = plr
+                dropdown.Text = plr.Name
+                listFrame:Destroy()
+            end)
+        end
+    end
+    
+    listFrame.CanvasSize = UDim2.new(0,0,0,listLayout.AbsoluteContentSize.Y + 10)
+end)
+
+teleportBtn.MouseButton1Click:Connect(function()
+    if selectedPlayer and selectedPlayer.Character and selectedPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+        if root then
+            root.CFrame = selectedPlayer.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+        end
+    end
+end)
+
+-- ────────────────────────────────────────────────
+-- SPECTATE
+-- ────────────────────────────────────────────────
+local specSection = Instance.new("Frame")
+specSection.Parent = scroll
+specSection.BackgroundTransparency = 1
+specSection.Size = UDim2.new(1,0,0,100)
+
+local specLabel = Instance.new("TextLabel")
+specLabel.Parent = specSection
+specLabel.BackgroundTransparency = 1
+specLabel.Size = UDim2.new(1,0,0,22)
+specLabel.Font = Enum.Font.GothamBold
+specLabel.Text = "Spectate Player"
+specLabel.TextColor3 = Color3.fromRGB(180,180,255)
+specLabel.TextSize = 16
+
+local specDropdown = Instance.new("TextButton")
+specDropdown.Parent = specSection
+specDropdown.BackgroundColor3 = Color3.fromRGB(30,30,45)
+specDropdown.Position = UDim2.new(0,0,0,28)
+specDropdown.Size = UDim2.new(1,0,0,36)
+specDropdown.Font = Enum.Font.Gotham
+specDropdown.Text = "Select Player..."
+specDropdown.TextColor3 = Color3.new(1,1,1)
+specDropdown.TextSize = 15
+
+local specDropCorner = Instance.new("UICorner")
+specDropCorner.CornerRadius = UDim.new(0,8)
+specDropCorner.Parent = specDropdown
+
+local specBtn = Instance.new("TextButton")
+specBtn.Parent = specSection
+specBtn.BackgroundColor3 = Color3.fromRGB(0,180,120)
+specBtn.Position = UDim2.new(0,0,0,70)
+specBtn.Size = UDim2.new(1,0,0,36)
+specBtn.Font = Enum.Font.GothamSemibold
+specBtn.Text = "Start Spectate"
+specBtn.TextColor3 = Color3.new(1,1,1)
+specBtn.TextSize = 16
+
+local specBtnCorner = Instance.new("UICorner")
+specBtnCorner.CornerRadius = UDim.new(0,8)
+specBtnCorner.Parent = specBtn
+
+local selectedSpecPlayer = nil
+local isSpectating = false
+local originalCameraType = Enum.CameraType.Custom
+local originalCameraSubject = nil
+
+specDropdown.MouseButton1Click:Connect(function()
+    specDropdown.Text = "Loading players..."
+    local listFrame = Instance.new("ScrollingFrame")
+    listFrame.Parent = frame
+    listFrame.BackgroundColor3 = Color3.fromRGB(35,35,35)
+    listFrame.Position = UDim2.new(0,14,0,specDropdown.AbsolutePosition.Y + 40 - frame.AbsolutePosition.Y)
+    listFrame.Size = UDim2.new(1,-28,0,150)
+    listFrame.CanvasSize = UDim2.new(0,0,0,0)
+    listFrame.ScrollBarThickness = 4
+    
+    local listLayout = Instance.new("UIListLayout")
+    listLayout.Parent = listFrame
+    listLayout.Padding = UDim.new(0,4)
+    
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character and plr.Character:FindFirstChild("Humanoid") then
+            local btn = Instance.new("TextButton")
+            btn.Parent = listFrame
+            btn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+            btn.Size = UDim2.new(1,0,0,30)
+            btn.Font = Enum.Font.Gotham
+            btn.Text = plr.Name
+            btn.TextColor3 = Color3.new(1,1,1)
+            btn.TextSize = 14
+            
+            local c = Instance.new("UICorner")
+            c.CornerRadius = UDim.new(0,5)
+            c.Parent = btn
+            
+            btn.MouseButton1Click:Connect(function()
+                selectedSpecPlayer = plr
+                specDropdown.Text = plr.Name
+                listFrame:Destroy()
+            end)
+        end
+    end
+    
+    listFrame.CanvasSize = UDim2.new(0,0,0,listLayout.AbsoluteContentSize.Y + 10)
+end)
+
+specBtn.MouseButton1Click:Connect(function()
+    if not selectedSpecPlayer then
+        specBtn.Text = "Select a player first!"
+        task.delay(2, function()
+            if specBtn.Text == "Select a player first!" then
+                specBtn.Text = isSpectating and "Stop Spectate" or "Start Spectate"
+            end
+        end)
+        return
+    end
+    
+    isSpectating = not isSpectating
+    
+    if isSpectating then
+        local targetChar = selectedSpecPlayer.Character
+        if targetChar and targetChar:FindFirstChild("Humanoid") then
+            local cam = workspace.CurrentCamera
+            originalCameraType = cam.CameraType
+            originalCameraSubject = cam.CameraSubject
+            cam.CameraType = Enum.CameraType.Custom
+            cam.CameraSubject = targetChar.Humanoid
+            specBtn.Text = "Stop Spectate"
+            specBtn.BackgroundColor3 = Color3.fromRGB(180,60,60)
+            specDropdown.Text = "Spectating: " .. selectedSpecPlayer.Name
+        else
+            isSpectating = false
+            specBtn.Text = "Player invalid!"
+            task.delay(1.5, function() specBtn.Text = "Start Spectate" end)
+        end
+    else
+        local cam = workspace.CurrentCamera
+        cam.CameraType = originalCameraType
+        if player.Character then
+            cam.CameraSubject = player.Character:FindFirstChild("Humanoid") or originalCameraSubject
+        end
+        specBtn.Text = "Start Spectate"
+        specBtn.BackgroundColor3 = Color3.fromRGB(0,180,120)
+        specDropdown.Text = selectedSpecPlayer.Name
+    end
+end)
+
+-- ────────────────────────────────────────────────
+-- CHARACTER & PLAYER EVENTS
+-- ────────────────────────────────────────────────
+player.CharacterAdded:Connect(function(char)
+    char:WaitForChild("HumanoidRootPart", 8)
+    task.wait(0.4)
+    
+    local hum = char:FindFirstChild("Humanoid")
+    if hum then
+        if SpeedHack then hum.WalkSpeed = currentWalkSpeed end
+        if JumpHack then hum.JumpPower = jumpPower end
+    end
+    
+    if FlyEnabled then
+        task.delay(0.5, startFlying)
+    end
+    
+    if Noclip then
+        cacheNoclipParts()
+    end
+    
+    if isSpectating then
+        if selectedSpecPlayer and selectedSpecPlayer.Character and selectedSpecPlayer.Character:FindFirstChild("Humanoid") then
+            workspace.CurrentCamera.CameraSubject = selectedSpecPlayer.Character.Humanoid
+        else
+            isSpectating = false
+            workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+            workspace.CurrentCamera.CameraSubject = hum
+            specBtn.Text = "Start Spectate"
+            specBtn.BackgroundColor3 = Color3.fromRGB(0,180,120)
+        end
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(leavingPlr)
+    if leavingPlr == selectedSpecPlayer and isSpectating then
+        isSpectating = false
+        workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+        if player.Character then
+            workspace.CurrentCamera.CameraSubject = player.Character:FindFirstChild("Humanoid")
+        end
+        specBtn.Text = "Start Spectate"
+        specBtn.BackgroundColor3 = Color3.fromRGB(0,180,120)
+        specDropdown.Text = "Select Player..."
+        selectedSpecPlayer = nil
+    end
+end)
+
+-- Initial setup
+if player.Character then
+    local hum = player.Character:FindFirstChild("Humanoid")
+    if hum then
+        if SpeedHack then hum.WalkSpeed = currentWalkSpeed end
+        if JumpHack then hum.JumpPower = jumpPower end
+    end
+end
+
+print("SHUVOHACKR XENO PREMIUM DARK 2026 - LAG FIXED + MINIMIZE loaded ✓")
